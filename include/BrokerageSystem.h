@@ -28,5 +28,8 @@ public:
 
 private:
     std::vector<std::pair<std::shared_ptr<Observer>, std::string>> observerList;
+
+// Singleton protected for testing
+protected:
     BrokerageSystem() {}
 };
