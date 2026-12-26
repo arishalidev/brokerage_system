@@ -40,10 +40,8 @@ class User {
 
 };
 
-class Account : public Observer {
-    void priceUpdate() override {
-        std::cout << "price!" << std::endl;
-    }
+class Account {
+
 };
 
 class OrderManager {
@@ -55,12 +53,6 @@ class OrderManager {
 
 int main() {
     std::shared_ptr<BrokerageSystem> brokerageSystem = BrokerageSystem::getInstance();
-
-    std::shared_ptr<Account> a = std::make_shared<Account>();
-    brokerageSystem->addListener(a, "AA");
-    brokerageSystem->notifyListeners("AA");
-    brokerageSystem->notifyListeners("AB");
-
 
     return 0;
 }

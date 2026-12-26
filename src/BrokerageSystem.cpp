@@ -15,7 +15,6 @@ void BrokerageSystem::addListener(std::shared_ptr<Observer> observer, const std:
 }
 
 void BrokerageSystem::removeListener(std::shared_ptr<Observer> observer, const std::string& symbol) {
-
     for (size_t i = 0; i < this->observerList.size(); ) {
         const auto& currListener = this->observerList[i].first;
 
@@ -28,10 +27,10 @@ void BrokerageSystem::removeListener(std::shared_ptr<Observer> observer, const s
     }
 }
 
-void BrokerageSystem::notifyListeners(const std::string& symbol) {
+void BrokerageSystem::notifyListeners(const std::string& symbol, const int newPrice) {
     for (size_t i = 0; i < this->observerList.size(); i++) {
         if (this->observerList[i].second == symbol) {
-            this->observerList[i].first->priceUpdate();
+            this->observerList[i].first->priceUpdate(symbol, newPrice);
         }
     }
 }

@@ -11,7 +11,7 @@ class Subject {
 public:
     virtual void addListener(std::shared_ptr<Observer> observer, const std::string& symbol) = 0;
     virtual void removeListener(std::shared_ptr<Observer> observer, const std::string& symbol) = 0;
-    virtual void notifyListeners(const std::string& symbol) = 0;
+    virtual void notifyListeners(const std::string& symbol, const int newPrice) = 0;
     virtual ~Subject() = default;
 };
 
@@ -22,7 +22,7 @@ public:
 
     void addListener(std::shared_ptr<Observer> observer, const std::string& symbol) override;
     void removeListener(std::shared_ptr<Observer> observer, const std::string& symbol) override;
-    void notifyListeners(const std::string& symbol) override;
+    void notifyListeners(const std::string& symbol, const int newPrice) override;
 
     BrokerageSystem(const BrokerageSystem&) = delete;
 
