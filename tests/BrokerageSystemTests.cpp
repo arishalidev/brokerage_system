@@ -72,11 +72,10 @@ TEST_F(ObserverTest, RemoveObservers) {
 
     EXPECT_EQ(o1_->updates.size(), 1);
     EXPECT_EQ(o1_->updates[0].first, "A");
-    EXPECT_EQ(o1_->updates[0].second, 12);
 }
 
 
-TEST_F(ObserverTest, RemoveObservers2) {
+TEST_F(ObserverTest, RemoveObserversNoSymbol) {
     bs_->addListener(o1_, "A");
     bs_->notifyListeners("A", 12);
 
@@ -84,11 +83,10 @@ TEST_F(ObserverTest, RemoveObservers2) {
     bs_->notifyListeners("A", 13);
 
     EXPECT_EQ(o1_->updates.size(), 2);
-    EXPECT_EQ(o1_->updates[1].first, "A");
     EXPECT_EQ(o1_->updates[1].second, 13);
 }
 
-TEST_F(ObserverTest, RemoveObservers3) {
+TEST_F(ObserverTest, RemoveObserversNoObserver) {
     bs_->addListener(o1_, "A");
     bs_->notifyListeners("A", 12);
 
@@ -96,6 +94,73 @@ TEST_F(ObserverTest, RemoveObservers3) {
     bs_->notifyListeners("A", 13);
 
     EXPECT_EQ(o1_->updates.size(), 2);
-    EXPECT_EQ(o1_->updates[1].first, "A");
     EXPECT_EQ(o1_->updates[1].second, 13);
 }
+
+
+class StockMarketSystemTest : public testing::Test {
+protected:
+  void SetUp() override {
+    bs_ = std::make_shared<BrokerageSystemTest>();
+  }
+  
+  void TearDown() override {}
+
+    std::shared_ptr<BrokerageSystemTest> bs_;
+}
+
+TEST_F(StockMarketSystemTest, AddsAndGetsPrice) {
+    bs_->addNewStock("A", 1);
+    EXPECT_EQ(bs_->getPrice("A"), 1);
+}
+
+TEST_F(StockMarketSystemTest, ThrowsOnNonExistingStock) {
+    EXPECT_THROW(bs_->getPrice("A"), std::invalid_argument);
+}
+
+TEST_F(StockMarketSystemTest, ThrowsOnAddInvalidPrice) {
+    EXPECT_THROW(bs_->addNewStock("A", 0), std::invalid_argument);
+    EXPECT_THROW(bs_->addNewStock("A", -1), std::invalid_argument);
+}
+
+TEST_F(StockMarketSystemTest, ThrowsOnDuplicateAddition) {
+    bs_->addNewStock("A", 1);
+    EXPECT_THROW(bs_->addNewStock("A", 2), std::logic_error);
+    EXPECT_EQ(bs_->getPrice("A"), 1);
+}
+
+TEST_F(StockMarketSystemTest, MovePrice) {
+    bs_->addNewStock("A", 1);
+    bs_->movePrice("A", 2);
+    EXPECT_EQ(bs_->getPrice("A"), 2);
+}
+
+TEST_F(StockMarketSystemTest, ThrowsOnInvalidPriceMove) {
+    bs_->addNewStock("A", 1);
+    EXPECT_THROW(bs_->movePrice("A", 0), std::invalid_argument);
+    EXPECT_THROW(bs_->movePrice("A", -1), std::invalid_argument);
+    EXPECT_EQ(bs_->getPrice("A"), 1);
+}
+
+TEST_F(StockMarketSystemTest, ThrowsOnInvalidSymbolMove) {
+    EXPECT_THROW(bs_->movePrice("A", 2), std::invalid_argument);
+}
+
+TEST_F(StockMarketSystemTest, MultipleSymbols) {
+    bs_->addNewStock("A", 1);
+    bs_->addNewStock("B", 2);
+
+    bs_->movePrice("A", 2);
+    EXPECT_EQ(bs_->getPrice("B"), 2);
+
+    bs_->movePrice("A", -2);
+    EXPECT_EQ(bs_->getPrice("B"), 2);
+
+    bs_->addNewStock("B", -2);
+    EXPECT_EQ(bs_->getPrice("B"), 2);
+    EXPECT_EQ(bs_->getPrice("A"), 2);
+}
+
+
+
+

@@ -5,6 +5,7 @@
 #include <vector>
 #include <utility>
 #include <string>
+#include <unordered_map>
 
 
 class Subject {
@@ -24,10 +25,16 @@ public:
     void removeListener(std::shared_ptr<Observer> observer, const std::string& symbol) override;
     void notifyListeners(const std::string& symbol, const int newPrice) override;
 
+    void movePrice(const std::string& symbol, const int newPrice);
+    void addNewStock(const std::string& symbol, const int startingPrice);
+    int getPrice(const std::string& symbol);
+
+
     BrokerageSystem(const BrokerageSystem&) = delete;
 
 private:
     std::vector<std::pair<std::shared_ptr<Observer>, std::string>> observerList;
+    std::unordered_map<std::string, int> stockMarket;
 
 // Singleton protected for testing
 protected:
