@@ -107,7 +107,7 @@ protected:
   void TearDown() override {}
 
     std::shared_ptr<BrokerageSystemTest> bs_;
-}
+};
 
 TEST_F(StockMarketSystemTest, AddsAndGetsPrice) {
     bs_->addNewStock("A", 1);
@@ -153,14 +153,52 @@ TEST_F(StockMarketSystemTest, MultipleSymbols) {
     bs_->movePrice("A", 2);
     EXPECT_EQ(bs_->getPrice("B"), 2);
 
-    bs_->movePrice("A", -2);
+    EXPECT_ANY_THROW(bs_->movePrice("A", -2));
     EXPECT_EQ(bs_->getPrice("B"), 2);
 
-    bs_->addNewStock("B", -2);
+    EXPECT_ANY_THROW(bs_->addNewStock("B", -2));
     EXPECT_EQ(bs_->getPrice("B"), 2);
     EXPECT_EQ(bs_->getPrice("A"), 2);
 }
 
 
+class StockMarketSystemNotificationTest : public testing::Test {
+protected:
+  void SetUp() override {
+    bs_ = std::make_shared<BrokerageSystemTest>();
+    o_ = std::make_shared<ObserverStud>();
+
+    bs_->addNewStock("A", 1);
+    bs_->addNewStock("B", 2);
+
+    bs_->addListener(o_, "A");
+
+  }
+  
+  void TearDown() override {}
+  
+  std::shared_ptr<BrokerageSystemTest> bs_;
+  std::shared_ptr<ObserverStud> o_;
+
+};
+
+TEST_F(StockMarketSystemNotificationTest, NotifiesListners) {
+
+    bs_->movePrice("A", 5);
+    bs_->movePrice("B", 5);
+
+    EXPECT_EQ(o_->updates.size(), 1);
+    EXPECT_EQ(o_->updates[0].first, "A");
+    EXPECT_EQ(o_->updates[0].second, 5);
+}
 
 
+TEST_F(StockMarketSystemNotificationTest, DoesNotNotifyOnSamePriceMove) {
+    bs_->movePrice("A", 1);
+    EXPECT_EQ(o_->updates.size(), 0);
+}
+
+TEST_F(StockMarketSystemNotificationTest, DoesNotNotifyOnInvalid) {
+    EXPECT_ANY_THROW(bs_->movePrice("A", 0));
+    EXPECT_EQ(o_->updates.size(), 0);
+}

@@ -35,3 +35,16 @@ void BrokerageSystem::notifyListeners(const std::string& symbol, const int newPr
     }
 }
 
+
+void BrokerageSystem::movePrice(const std::string& symbol, const int newPrice) {
+
+}
+
+void BrokerageSystem::addNewStock(const std::string& symbol, const int startingPrice) {
+
+}
+
+int BrokerageSystem::getPrice(const std::string& symbol) {
+    return -1;
+}
+
