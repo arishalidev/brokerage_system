@@ -28,19 +28,10 @@ Observer: user, order
 Subject: BrokerageSystem
 */
 
-#include <memory>
-#include <vector>
-#include <utility>
-#include <string>
-#include <iostream>
 #include "Observer.h"
 #include "BrokerageSystem.h"
 
 class User {
-
-};
-
-class Account {
 
 };
 

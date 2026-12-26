@@ -7,7 +7,7 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(googletest)
 
-add_executable(unit_tests BrokerageSystemTests.cpp)
+add_executable(unit_tests BrokerageSystemTests.cpp AccountTests.cpp)
 target_link_libraries(unit_tests PRIVATE BrokerageSystem GTest::gtest_main)
 
 include(GoogleTest)

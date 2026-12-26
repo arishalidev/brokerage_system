@@ -7,7 +7,6 @@
 #include <string>
 #include <unordered_map>
 
-
 class Subject {
 public:
     virtual void addListener(std::shared_ptr<Observer> observer, const std::string& symbol) = 0;
