@@ -2,6 +2,7 @@
 #include <vector>
 #include <utility>
 #include <string>
+#include <stdexcept>
 
 #include "BrokerageSystem.h"
 
@@ -37,14 +38,43 @@ void BrokerageSystem::notifyListeners(const std::string& symbol, const int newPr
 
 
 void BrokerageSystem::movePrice(const std::string& symbol, const int newPrice) {
+    if (!this->stockMarket.count(symbol)) {
+        throw std::invalid_argument("Symbol not found");
+    }
+
+    if (newPrice <= 0) {
+        throw std::invalid_argument("Stock price cannot be <= 0");
+    }
+
+    const int oldPrice = this->stockMarket.at(symbol);
+
+    this->stockMarket[symbol] = newPrice;
+
+    if (oldPrice != newPrice) {
+        this->notifyListeners(symbol, newPrice);
+    }
+
 
 }
 
 void BrokerageSystem::addNewStock(const std::string& symbol, const int startingPrice) {
+    if (this->stockMarket.count(symbol)) {
+        throw std::logic_error("Symbol already exists");
+    }
+
+    if (startingPrice <= 0) {
+        throw std::invalid_argument("Stock price cannot be <= 0");
+    }
+
+    this->stockMarket[symbol] = startingPrice;
 
 }
 
 int BrokerageSystem::getPrice(const std::string& symbol) {
-    return -1;
+    if (!this->stockMarket.count(symbol)) {
+        throw std::invalid_argument("Symbol not found");
+    }
+
+    return this->stockMarket.at(symbol);
 }
 
