@@ -6,6 +6,15 @@
 #include <utility>
 #include <string>
 #include <unordered_map>
+#include <functional>
+#include <queue>
+
+#define MAX_RECURSION 20
+
+struct QueueInformation {
+    std::function<void(const std::string&, int)> updateFunction;
+    int currentPrice;
+};
 
 class Subject {
 public:
@@ -38,4 +47,6 @@ private:
 // Singleton protected for testing
 protected:
     BrokerageSystem() {}
+    std::queue<QueueInformation> queueOfNotifications;
+    int callSize = 0;
 };

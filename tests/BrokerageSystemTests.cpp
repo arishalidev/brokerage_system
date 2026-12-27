@@ -12,6 +12,13 @@
 class BrokerageSystemTest : public BrokerageSystem {
 public:
     BrokerageSystemTest() {}
+    int getQueueSize() const {
+        return this->queueOfNotifications.size();
+    }
+
+    int getCallSize() const {
+        return this->callSize;
+    }
 };
 
 class ObserverStud : public Observer {
@@ -40,6 +47,8 @@ protected:
 
 TEST_F(ObserverTest, AddsObservers) {
     EXPECT_EQ(o1_->updates.size(), 0);
+
+    bs_->addNewStock("A", 12);
     bs_->addListener(o1_, "A");
     bs_->notifyListeners("A", 12);
 
@@ -48,7 +57,21 @@ TEST_F(ObserverTest, AddsObservers) {
     EXPECT_EQ(o1_->updates[0].second, 12);
 }
 
-TEST_F(ObserverTest, AddsMultipleObservers) {
+TEST_F(ObserverTest, AddRejectsInvalid) {
+    EXPECT_THROW(bs_->addListener(o1_, "A"), std::logic_error);
+
+    bs_->addNewStock("A", 12);
+    bs_->addListener(o1_, "A");
+
+    EXPECT_THROW(bs_->addListener(o1_, "A"), std::logic_error);
+    EXPECT_THROW(bs_->addListener(o2_, "B"), std::logic_error);
+}
+
+TEST_F(ObserverTest, AddAndNotifyMultipleObservers) {
+
+    bs_->addNewStock("A", 12);
+    bs_->addNewStock("B", 12);
+
     bs_->addListener(o1_, "A");
     bs_->addListener(o2_, "B");
     bs_->notifyListeners("A", 12);
@@ -64,6 +87,8 @@ TEST_F(ObserverTest, AddsMultipleObservers) {
 
 
 TEST_F(ObserverTest, RemoveObservers) {
+    bs_->addNewStock("A", 12);
+
     bs_->addListener(o1_, "A");
     bs_->notifyListeners("A", 12);
 
@@ -75,26 +100,106 @@ TEST_F(ObserverTest, RemoveObservers) {
 }
 
 
-TEST_F(ObserverTest, RemoveObserversNoSymbol) {
+TEST_F(ObserverTest, RemoveThrowsOnNoSymbol) {
+    bs_->addNewStock("A", 12);
+
     bs_->addListener(o1_, "A");
     bs_->notifyListeners("A", 12);
 
-    bs_->removeListener(o1_, "B");
+    EXPECT_THROW(bs_->removeListener(o1_, "B"), std::logic_error);
     bs_->notifyListeners("A", 13);
 
     EXPECT_EQ(o1_->updates.size(), 2);
-    EXPECT_EQ(o1_->updates[1].second, 13);
 }
 
-TEST_F(ObserverTest, RemoveObserversNoObserver) {
-    bs_->addListener(o1_, "A");
-    bs_->notifyListeners("A", 12);
+TEST_F(ObserverTest, RemoveThrowsOnNoListener) {
+    bs_->addNewStock("A", 12);
+    EXPECT_THROW(bs_->removeListener(o1_, "A"), std::logic_error);
+}
 
-    bs_->removeListener(o2_, "A");
-    bs_->notifyListeners("A", 13);
+TEST_F(ObserverTest, NotifyRejectsInvalid) {
+    EXPECT_THROW(bs_->notifyListeners("A", 1), std::logic_error);
 
-    EXPECT_EQ(o1_->updates.size(), 2);
-    EXPECT_EQ(o1_->updates[1].second, 13);
+    bs_->addNewStock("A", 12);
+
+    EXPECT_THROW(bs_->notifyListeners("A", -1), std::logic_error);
+
+    bs_->notifyListeners("A", 1);
+}
+
+// Reentrancy tests
+class RecursiveNotifications : public Observer {
+public:
+    RecursiveNotifications(std::shared_ptr<BrokerageSystemTest> bs) : bs_(std::move(bs)) {}
+    
+    void priceUpdate(const std::string& symbol, const int price) override {
+        if (price < MAX_RECURSION + 10) {
+            callsMade++;
+            bs_->notifyListeners(symbol, price + 1);
+        }
+    }
+
+    inline static int callsMade = 0;
+private:
+    std::shared_ptr<BrokerageSystemTest> bs_;
+};
+
+TEST(ReentrancyTest, ValidateRecursiveNotifications) {
+  std::shared_ptr<BrokerageSystemTest> bs_ = std::make_shared<BrokerageSystemTest>();
+  std::shared_ptr<RecursiveNotifications> o_ = std::make_shared<RecursiveNotifications>(bs_);
+  
+  bs_->addNewStock("A", 5);
+  bs_->addListener(o_, "A");
+  
+  bs_->notifyListeners("A", 15);
+  EXPECT_EQ(o_->callsMade, MAX_RECURSION - 5);
+  
+  EXPECT_THROW(bs_->notifyListeners("A", 5), std::overflow_error);
+  
+  EXPECT_EQ(bs_->getQueueSize(), 0);
+  EXPECT_EQ(bs_->getCallSize(), 0);
+}
+
+/*
+Add A, B
+A raises price
+B gets notified onc
+A gets notified twice
+*/
+
+class StalePrice : public Observer {
+public:
+    StalePrice(std::shared_ptr<BrokerageSystemTest> bs) : bs_(std::move(bs)) {}
+    
+    void priceUpdate(const std::string& symbol, const int price) override {
+
+        updatesSeen++;
+
+        if (price < 20) {
+            bs_->movePrice(symbol, price + 20);
+        }
+    }
+
+    inline static int updatesSeen = 0;
+private:
+    std::shared_ptr<BrokerageSystemTest> bs_;
+};
+
+TEST(ReentrancyTest, StalePriceGetsIgnored) {
+  std::shared_ptr<BrokerageSystemTest> bs_ = std::make_shared<BrokerageSystemTest>();
+  std::shared_ptr<StalePrice> o1_ = std::make_shared<StalePrice>(bs_);
+  std::shared_ptr<StalePrice> o2_ = std::make_shared<StalePrice>(bs_);
+
+  bs_->addNewStock("A", 10);
+  bs_->addListener(o1_, "A");
+  bs_->addListener(o2_, "A");
+
+  bs_->notifyListeners("A", 10);
+
+  EXPECT_EQ(bs_->getQueueSize(), 0);
+  EXPECT_EQ(bs_->getCallSize(), 0);
+
+  EXPECT_EQ(o1_->updatesSeen, 3);
 }
 
 
