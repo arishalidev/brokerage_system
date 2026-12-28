@@ -202,6 +202,113 @@ TEST(ReentrancyTest, StalePriceGetsIgnored) {
   EXPECT_EQ(o1_->updatesSeen, 3);
 }
 
+class ThrowInUpdate : public Observer {
+public:
+    ThrowInUpdate(std::shared_ptr<BrokerageSystemTest> bs, int id) : bs_(std::move(bs)), id_(id) {}
+    
+    void priceUpdate(const std::string& symbol, const int price) override {
+        if (this->id_ == 2) {
+            throw std::runtime_error("Test");
+        }
+        this->seen = true;
+    }
+
+    bool seen = false;
+
+private:
+    std::shared_ptr<BrokerageSystemTest> bs_;
+    int id_;
+};
+
+TEST(ReentrancyTest, AllListnersNotifiedInThrow) {
+  std::shared_ptr<BrokerageSystemTest> bs_ = std::make_shared<BrokerageSystemTest>();
+  std::shared_ptr<ThrowInUpdate> o1_ = std::make_shared<ThrowInUpdate>(bs_, 1);
+  std::shared_ptr<ThrowInUpdate> o2_ = std::make_shared<ThrowInUpdate>(bs_, 2);
+  std::shared_ptr<ThrowInUpdate> o3_ = std::make_shared<ThrowInUpdate>(bs_, 3);
+
+  bs_->addNewStock("A", 10);
+  bs_->addListener(o1_, "A");
+  bs_->addListener(o2_, "A");
+  bs_->addListener(o3_, "A");
+
+  bs_->notifyListeners("A", 15);
+
+  EXPECT_EQ(bs_->getQueueSize(), 0);
+  EXPECT_EQ(bs_->getCallSize(), 0);
+
+  EXPECT_EQ(o1_->seen, true);
+  EXPECT_EQ(o1_->seen, false);
+  EXPECT_EQ(o1_->seen, true);
+}
+
+class Unsubscribe : public Observer {
+public:
+    Unsubscribe(std::shared_ptr<BrokerageSystemTest> bs, int id) : bs_(std::move(bs)), id_(id) {}
+    
+    void priceUpdate(const std::string& symbol, const int price) override {
+
+        if (this->id_ == 2) {
+            this->bs_->removeListener(o_, symbol);
+        }
+
+        if (this->id_ == 3 && updates == 0) {
+            this->bs->removeListener(fo_, symbol);
+        }
+
+        if (this->id_ == 3 && updates == 1) {
+            this->bs->removeListener(o_, symbol);
+        }
+
+        if (this->id_ == 4 && updates == 0) {
+            this->bs_->notifyListeners(symbol, price + 1);
+        }
+
+        updates++;
+    }
+
+    int updates = 0;
+    std::shared_ptr<Unsubscribe> o_;
+    std::shared_ptr<Unsubscribe> fo_;
+
+private:
+    std::shared_ptr<BrokerageSystemTest> bs_;
+    int id_;
+};
+
+TEST(ReentrancyTest, UnsubscribeLogic) {
+  std::shared_ptr<BrokerageSystemTest> bs_ = std::make_shared<BrokerageSystemTest>();
+  std::shared_ptr<Unsubscribe> o1_ = std::make_shared<Unsubscribe>(bs_, 1);
+
+  std::shared_ptr<Unsubscribe> o2_ = std::make_shared<Unsubscribe>(bs_, 2);
+  o2_->o_ = o2_;
+
+  std::shared_ptr<Unsubscribe> o3_ = std::make_shared<Unsubscribe>(bs_, 3);
+  o3_->o_ = o3_;
+
+  std::shared_ptr<Unsubscribe> o4_ = std::make_shared<Unsubscribe>(bs_, 4);
+  o4_->o_ = o4_;
+
+  std::shared_ptr<Unsubscribe> o5_ = std::make_shared<Unsubscribe>(bs_, 5);
+  o3_->fo_ = o5_;
+
+
+
+  bs_->addNewStock("A", 10);
+  bs_->addListener(o1_, "A");
+  bs_->addListener(o2_, "A");
+  bs_->addListener(o3_, "A");
+  bs_->addListener(o4_, "A");
+  bs_->addListener(o5_, "A");
+
+  bs_->notifyListeners("A", 15);
+  
+  EXPECT_EQ(o1_->updates, 2);
+  EXPECT_EQ(o2_->updates, 1);
+  EXPECT_EQ(o3_->updates, 2);
+
+}
+
+
 
 class StockMarketSystemTest : public testing::Test {
 protected:
