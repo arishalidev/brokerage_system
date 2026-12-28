@@ -312,18 +312,19 @@ public:
     
     void priceUpdate(const std::string& symbol, const int price) override {
 
-        if (this->id_ == 0 && totalUpdates == 1) {
-            this->bs_->addListener(std::make_shared<Subscribe>(this->bs_, 3), symbol);
+        if (this->id_ == 1 && updates == 0) {
+            this->bs_->addListener(o_, symbol);
         }
 
         if (this->id_ == 2 && updates == 0) {
             this->bs_->notifyListeners(symbol, price + 1);
         }
-        totalUpdates++;
+
+        this->updates++;
     }
 
-    static inline int totalUpdates = 0;
     int updates = 0;
+    std::shared_ptr<Subscribe> o_;
 
 private:
     std::shared_ptr<BrokerageSystemTest> bs_;
@@ -334,6 +335,8 @@ TEST(ReentrancyTest, SubscribeLogic) {
   std::shared_ptr<BrokerageSystemTest> bs_ = std::make_shared<BrokerageSystemTest>();
   std::shared_ptr<Subscribe> o1_ = std::make_shared<Subscribe>(bs_, 1);
   std::shared_ptr<Subscribe> o2_ = std::make_shared<Subscribe>(bs_, 2);
+  std::shared_ptr<Subscribe> o3_ = std::make_shared<Subscribe>(bs_, 3);
+  o1_->o_ = o3_;
 
   bs_->addNewStock("A", 10);
   bs_->addListener(o1_, "A");
@@ -341,9 +344,9 @@ TEST(ReentrancyTest, SubscribeLogic) {
 
   bs_->notifyListeners("A", 15);
   
-  EXPECT_EQ(o1_->totalUpdates, 5);
   EXPECT_EQ(o1_->updates, 2);
   EXPECT_EQ(o2_->updates, 2);
+  EXPECT_EQ(o3_->updates, 1);
 
   EXPECT_EQ(bs_->getQueueSize(), 0);
   EXPECT_EQ(bs_->getCallSize(), 0);
