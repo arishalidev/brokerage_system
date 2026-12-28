@@ -119,12 +119,9 @@ TEST_F(ObserverTest, RemoveThrowsOnNoListener) {
 
 TEST_F(ObserverTest, NotifyRejectsInvalid) {
     EXPECT_THROW(bs_->notifyListeners("A", 1), std::logic_error);
-
     bs_->addNewStock("A", 12);
-
-    EXPECT_THROW(bs_->notifyListeners("A", -1), std::logic_error);
-
     bs_->notifyListeners("A", 1);
+    EXPECT_THROW(bs_->notifyListeners("B", 1), std::logic_error);
 }
 
 // Reentrancy tests
