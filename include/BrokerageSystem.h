@@ -12,7 +12,6 @@
 #define MAX_RECURSION 20
 
 struct QueueInformation {
-    std::function<void(const std::string&, int)> updateFunction;
     std::string symbol;
     int priceAtCall;
     std::shared_ptr<Observer> observer;

@@ -251,8 +251,8 @@ public:
         }
 
         if (this->id_ == 4 && updates == 0) {
-            this->bs_->removeListener(o_, symbol);
             this->bs_->movePrice(symbol, price + 1);
+            this->bs_->removeListener(o_, symbol);
         }
 
         updates++;

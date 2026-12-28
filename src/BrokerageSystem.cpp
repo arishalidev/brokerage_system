@@ -58,12 +58,7 @@ void BrokerageSystem::notifyListeners(const std::string& symbol, const int newPr
 
     for (size_t i = 0; i < this->observerList.size(); i++) {
         if (this->observerList[i].second == symbol) {
-            QueueInformation newQueueInfo{
-                [this, i]
-                (const std::string& symbol, const int newPrice) 
-                {this->observerList[i].first->priceUpdate(symbol, newPrice); }
-                , symbol, newPrice, this->observerList[i].first};
-
+            QueueInformation newQueueInfo{ symbol, newPrice, this->observerList[i].first};
             this->queueOfNotifications.push(newQueueInfo);
         }
     }
@@ -83,7 +78,7 @@ void BrokerageSystem::notifyListeners(const std::string& symbol, const int newPr
             for (size_t i = 0; i < this->observerList.size(); i++) {
                 const auto& currListener = this->observerList[i].first;
 
-                if (!queueInformation.observer.owner_before(currListener) && !currListener.owner_before(queueInformation.observer)) {
+                if (!queueInformation.observer.owner_before(currListener) && !currListener.owner_before(queueInformation.observer) && queueInformation.symbol == this->observerList[i].second) {
                     listnerSubscribed = true;
                     break;
                 }
@@ -91,7 +86,7 @@ void BrokerageSystem::notifyListeners(const std::string& symbol, const int newPr
 
             try {
                 if (listnerSubscribed) {
-                    queueInformation.updateFunction(queueInformation.symbol, queueInformation.priceAtCall);
+                    queueInformation.observer->priceUpdate(queueInformation.symbol, queueInformation.priceAtCall);
                 }
 
             } catch (...) {
@@ -99,6 +94,8 @@ void BrokerageSystem::notifyListeners(const std::string& symbol, const int newPr
             }
 
             if (this->callSize >= MAX_RECURSION) {
+                this->callSize = 0;
+                while (!this->queueOfNotifications.empty()) { this->queueOfNotifications.pop(); }
                 throw std::overflow_error("Recursivley called notifyListners too many times");
             }
         }
