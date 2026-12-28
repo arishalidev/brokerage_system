@@ -3,6 +3,7 @@
 #include <utility>
 #include <string>
 #include <stdexcept>
+#include <iostream>
 
 #include "BrokerageSystem.h"
 
@@ -54,11 +55,55 @@ void BrokerageSystem::notifyListeners(const std::string& symbol, const int newPr
     if (!this->stockMarket.count(symbol)) {
         throw std::logic_error("Symbol does not exist in stock market");
     }
-    
+
     for (size_t i = 0; i < this->observerList.size(); i++) {
         if (this->observerList[i].second == symbol) {
-            this->observerList[i].first->priceUpdate(symbol, newPrice);
+            QueueInformation newQueueInfo{
+                [this, i]
+                (const std::string& symbol, const int newPrice) 
+                {this->observerList[i].first->priceUpdate(symbol, newPrice); }
+                , symbol, newPrice, this->observerList[i].first};
+
+            this->queueOfNotifications.push(newQueueInfo);
         }
+    }
+
+    this->callSize++;
+
+    if (this->callSize == 1) {
+        while (!this->queueOfNotifications.empty()) {
+            QueueInformation queueInformation = this->queueOfNotifications.front();
+            this->queueOfNotifications.pop();
+
+            if (this->stockMarket[queueInformation.symbol] != queueInformation.priceAtCall) {
+                continue;
+            }
+            
+            bool listnerSubscribed = false;
+            for (size_t i = 0; i < this->observerList.size(); i++) {
+                const auto& currListener = this->observerList[i].first;
+
+                if (!queueInformation.observer.owner_before(currListener) && !currListener.owner_before(queueInformation.observer)) {
+                    listnerSubscribed = true;
+                    break;
+                }
+            }
+
+            try {
+                if (listnerSubscribed) {
+                    queueInformation.updateFunction(queueInformation.symbol, queueInformation.priceAtCall);
+                }
+
+            } catch (...) {
+                std::cerr << "Error when notifying listner" << std::endl;
+            }
+
+            if (this->callSize >= MAX_RECURSION) {
+                throw std::overflow_error("Recursivley called notifyListners too many times");
+            }
+        }
+
+        this->callSize = 0;
     }
 }
 
@@ -103,4 +148,3 @@ int BrokerageSystem::getPrice(const std::string& symbol) {
 
     return this->stockMarket.at(symbol);
 }
-

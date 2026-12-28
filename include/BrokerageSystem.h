@@ -13,7 +13,9 @@
 
 struct QueueInformation {
     std::function<void(const std::string&, int)> updateFunction;
-    int currentPrice;
+    std::string symbol;
+    int priceAtCall;
+    std::shared_ptr<Observer> observer;
 };
 
 class Subject {
@@ -36,7 +38,6 @@ public:
     void movePrice(const std::string& symbol, const int newPrice);
     void addNewStock(const std::string& symbol, const int startingPrice);
     int getPrice(const std::string& symbol);
-
 
     BrokerageSystem(const BrokerageSystem&) = delete;
 

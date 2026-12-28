@@ -74,12 +74,12 @@ TEST_F(ObserverTest, AddAndNotifyMultipleObservers) {
 
     bs_->addListener(o1_, "A");
     bs_->addListener(o2_, "B");
-    bs_->notifyListeners("A", 12);
+    bs_->movePrice("A", 13);
 
     EXPECT_EQ(o2_->updates.size(), 0);
 
-    bs_->notifyListeners("B", 13);
-    bs_->notifyListeners("B", 14);
+    bs_->movePrice("B", 13);
+    bs_->movePrice("B", 14);
 
     EXPECT_EQ(o2_->updates.size(), 2);
     EXPECT_EQ(o1_->updates.size(), 1);
@@ -104,10 +104,10 @@ TEST_F(ObserverTest, RemoveThrowsOnNoSymbol) {
     bs_->addNewStock("A", 12);
 
     bs_->addListener(o1_, "A");
-    bs_->notifyListeners("A", 12);
+    bs_->movePrice("A", 13);
 
     EXPECT_THROW(bs_->removeListener(o1_, "B"), std::logic_error);
-    bs_->notifyListeners("A", 13);
+    bs_->movePrice("A", 14);
 
     EXPECT_EQ(o1_->updates.size(), 2);
 }
@@ -132,7 +132,7 @@ public:
     void priceUpdate(const std::string& symbol, const int price) override {
         if (price < MAX_RECURSION + 10) {
             callsMade++;
-            bs_->notifyListeners(symbol, price + 1);
+            bs_->movePrice(symbol, price + 1);
         }
     }
 
@@ -148,13 +148,14 @@ TEST(ReentrancyTest, ValidateRecursiveNotifications) {
   bs_->addNewStock("A", 5);
   bs_->addListener(o_, "A");
   
-  bs_->notifyListeners("A", 15);
+  bs_->movePrice("A", MAX_RECURSION - 5);
   EXPECT_EQ(o_->callsMade, MAX_RECURSION - 5);
-  
-  EXPECT_THROW(bs_->notifyListeners("A", 5), std::overflow_error);
-  
+
   EXPECT_EQ(bs_->getQueueSize(), 0);
   EXPECT_EQ(bs_->getCallSize(), 0);
+
+  
+  EXPECT_THROW(bs_->movePrice("A", 5), std::overflow_error);
 }
 
 class StalePrice : public Observer {
@@ -221,14 +222,14 @@ TEST(ReentrancyTest, AllListnersNotifiedInThrow) {
   bs_->addListener(o2_, "A");
   bs_->addListener(o3_, "A");
 
-  bs_->notifyListeners("A", 15);
+  bs_->movePrice("A", 15);
 
   EXPECT_EQ(bs_->getQueueSize(), 0);
   EXPECT_EQ(bs_->getCallSize(), 0);
 
   EXPECT_EQ(o1_->seen, true);
-  EXPECT_EQ(o1_->seen, false);
-  EXPECT_EQ(o1_->seen, true);
+  EXPECT_EQ(o2_->seen, false);
+  EXPECT_EQ(o3_->seen, true);
 }
 
 class Unsubscribe : public Observer {
@@ -250,7 +251,8 @@ public:
         }
 
         if (this->id_ == 4 && updates == 0) {
-            this->bs_->notifyListeners(symbol, price + 1);
+            this->bs_->removeListener(o_, symbol);
+            this->bs_->movePrice(symbol, price + 1);
         }
 
         updates++;
@@ -290,7 +292,7 @@ TEST(ReentrancyTest, UnsubscribeLogic) {
   bs_->addListener(o4_, "A");
   bs_->addListener(o5_, "A");
 
-  bs_->notifyListeners("A", 15);
+  bs_->movePrice("A", 15);
   
   EXPECT_EQ(o1_->updates, 2);
   EXPECT_EQ(o2_->updates, 1);
@@ -314,7 +316,7 @@ public:
         }
 
         if (this->id_ == 2 && updates == 0) {
-            this->bs_->notifyListeners(symbol, price + 1);
+            this->bs_->movePrice(symbol, price + 1);
         }
 
         this->updates++;
@@ -339,7 +341,7 @@ TEST(ReentrancyTest, SubscribeLogic) {
   bs_->addListener(o1_, "A");
   bs_->addListener(o2_, "A");
 
-  bs_->notifyListeners("A", 15);
+  bs_->movePrice("A", 15);
   
   EXPECT_EQ(o1_->updates, 2);
   EXPECT_EQ(o2_->updates, 2);
