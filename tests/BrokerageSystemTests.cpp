@@ -160,13 +160,6 @@ TEST(ReentrancyTest, ValidateRecursiveNotifications) {
   EXPECT_EQ(bs_->getCallSize(), 0);
 }
 
-/*
-Add A, B
-A raises price
-B gets notified onc
-A gets notified twice
-*/
-
 class StalePrice : public Observer {
 public:
     StalePrice(std::shared_ptr<BrokerageSystemTest> bs) : bs_(std::move(bs)) {}
@@ -252,11 +245,11 @@ public:
         }
 
         if (this->id_ == 3 && updates == 0) {
-            this->bs->removeListener(fo_, symbol);
+            this->bs_->removeListener(fo_, symbol);
         }
 
         if (this->id_ == 3 && updates == 1) {
-            this->bs->removeListener(o_, symbol);
+            this->bs_->removeListener(o_, symbol);
         }
 
         if (this->id_ == 4 && updates == 0) {
@@ -305,7 +298,55 @@ TEST(ReentrancyTest, UnsubscribeLogic) {
   EXPECT_EQ(o1_->updates, 2);
   EXPECT_EQ(o2_->updates, 1);
   EXPECT_EQ(o3_->updates, 2);
+  EXPECT_EQ(o4_->updates, 1);
+  EXPECT_EQ(o5_->updates, 0);
 
+  EXPECT_EQ(bs_->getQueueSize(), 0);
+  EXPECT_EQ(bs_->getCallSize(), 0);
+}
+
+
+class Subscribe : public Observer {
+public:
+    Subscribe(std::shared_ptr<BrokerageSystemTest> bs, int id) : bs_(std::move(bs)), id_(id) {}
+    
+    void priceUpdate(const std::string& symbol, const int price) override {
+
+        if (this->id_ == 0 && totalUpdates == 1) {
+            this->bs_->addListener(std::make_shared<Subscribe>(this->bs_, 3), symbol);
+        }
+
+        if (this->id_ == 2 && updates == 0) {
+            this->bs_->notifyListeners(symbol, price + 1);
+        }
+        totalUpdates++;
+    }
+
+    static inline int totalUpdates = 0;
+    int updates = 0;
+
+private:
+    std::shared_ptr<BrokerageSystemTest> bs_;
+    int id_;
+};
+
+TEST(ReentrancyTest, SubscribeLogic) {
+  std::shared_ptr<BrokerageSystemTest> bs_ = std::make_shared<BrokerageSystemTest>();
+  std::shared_ptr<Subscribe> o1_ = std::make_shared<Subscribe>(bs_, 1);
+  std::shared_ptr<Subscribe> o2_ = std::make_shared<Subscribe>(bs_, 2);
+
+  bs_->addNewStock("A", 10);
+  bs_->addListener(o1_, "A");
+  bs_->addListener(o2_, "A");
+
+  bs_->notifyListeners("A", 15);
+  
+  EXPECT_EQ(o1_->totalUpdates, 5);
+  EXPECT_EQ(o1_->updates, 2);
+  EXPECT_EQ(o2_->updates, 2);
+
+  EXPECT_EQ(bs_->getQueueSize(), 0);
+  EXPECT_EQ(bs_->getCallSize(), 0);
 }
 
 
