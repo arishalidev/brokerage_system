@@ -22,7 +22,7 @@ public:
     }
 
     size_t getRegisterListSize() {
-        return UserAccountList.size();
+        return userAccountList.size();
     }
 };
 

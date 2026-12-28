@@ -53,6 +53,6 @@ private:
 protected:
     BrokerageSystem() {}
     std::queue<QueueInformation> queueOfNotifications;
-    std::vector<std::pair<std::shared_ptr<User>, std::shared_ptr<Account>>> UserAccountList;
+    std::vector<std::pair<std::shared_ptr<User>, std::unique_ptr<Account>>> userAccountList;
     int callSize = 0;
 };

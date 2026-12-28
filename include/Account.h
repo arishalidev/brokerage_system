@@ -1,4 +1,7 @@
+#pragma once
+
 #include "Observer.h"
+
 #include <vector>
 #include <utility>
 #include <unordered_map>

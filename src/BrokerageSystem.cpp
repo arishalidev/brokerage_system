@@ -6,6 +6,8 @@
 #include <iostream>
 
 #include "BrokerageSystem.h"
+#include "User.h"
+#include "Account.h"
 
 std::shared_ptr<BrokerageSystem> BrokerageSystem::getInstance() {
     static std::shared_ptr<BrokerageSystem> brokerageSystem(new BrokerageSystem());
@@ -146,8 +148,19 @@ int BrokerageSystem::getPrice(const std::string& symbol) {
     return this->stockMarket.at(symbol);
 }
 
-void BrokerageSystem::registerUser(std::shared_ptr<User>, const int startingBalance, const std::vector<std::pair<std::string, int>>& startingShares) {
-    for (size_t i = 0; i < UserAccountList.size(); i++) {
-        
+void BrokerageSystem::registerUser(std::shared_ptr<User> newUser, const int startingBalance, const std::vector<std::pair<std::string, int>>& startingShares) {
+    for (size_t i = 0; i < userAccountList.size(); i++) {
+        if (!userAccountList[i].first.owner_before(newUser) && !newUser.owner_before(userAccountList[i].first)) {
+            throw std::logic_error("User is already registered");
+        }
     } 
+
+    for (size_t i = 0; i < startingShares.size(); i++) {
+        const std::string& stockSymbol = startingShares[i].first;
+        if (!this->stockMarket.count(stockSymbol)) {
+            throw std::logic_error("Invalid stock");
+        }
+    }
+
+    userAccountList.push_back({std::move(newUser), std::make_unique<Account>(startingBalance, startingShares)});
 }
