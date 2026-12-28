@@ -7,6 +7,7 @@
 
 #include "BrokerageSystem.h"
 #include "Observer.h"
+#include "User.h"
 
 // Remove singleton for test
 class BrokerageSystemTest : public BrokerageSystem {
@@ -18,6 +19,10 @@ public:
 
     int getCallSize() const {
         return this->callSize;
+    }
+
+    size_t getRegisterListSize() {
+        return UserAccountList.size();
     }
 };
 
@@ -456,4 +461,38 @@ TEST_F(StockMarketSystemNotificationTest, DoesNotNotifyOnSamePriceMove) {
 TEST_F(StockMarketSystemNotificationTest, DoesNotNotifyOnInvalid) {
     EXPECT_ANY_THROW(bs_->movePrice("A", 0));
     EXPECT_EQ(o_->updates.size(), 0);
+}
+
+TEST(RegisterUser, DuplicateRegistration) {
+    std::shared_ptr<BrokerageSystemTest> bs_ = std::make_shared<BrokerageSystemTest>();
+    std::shared_ptr<User> user = std::make_shared<User>("User");
+
+    bs_->registerUser(user);
+    EXPECT_THROW(bs_->registerUser(user), std::logic_error);
+    EXPECT_EQ(bs_->getRegisterListSize(), 1);
+
+}
+
+TEST(RegisterUser, RegistersMultipleUsers) {
+    std::shared_ptr<BrokerageSystemTest> bs_ = std::make_shared<BrokerageSystemTest>();
+    std::shared_ptr<User> user = std::make_shared<User>("User");
+    std::shared_ptr<User> user2 = std::make_shared<User>("User");
+
+    bs_->registerUser(user);
+    bs_->registerUser(user2);
+    
+    EXPECT_EQ(bs_->getRegisterListSize(), 2);
+}
+
+TEST(RegisterUser, ValidatesStock) {
+    std::shared_ptr<BrokerageSystemTest> bs_ = std::make_shared<BrokerageSystemTest>();
+    std::shared_ptr<User> user = std::make_shared<User>("User");
+
+    using ShareAndCount = std::vector<std::pair<std::string, int>>;
+
+    EXPECT_THROW(bs_->registerUser(user, 0, ShareAndCount{{"A", 1}}), std::logic_error);
+    bs_->addNewStock("A", 12);
+    bs_->registerUser(user, 0, ShareAndCount{{"A", 1}});
+
+    EXPECT_EQ(bs_->getRegisterListSize(), 1);
 }

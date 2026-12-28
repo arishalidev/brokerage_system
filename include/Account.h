@@ -7,7 +7,7 @@
 class Account : public Observer {
 public:
     Account(const int startingBalance = 0, const std::vector<std::pair<std::string, int>>& startingShares = {});
-    void priceUpdate(const std::string& symbol, const int price);
+    void priceUpdate(const std::string& symbol, const int price) override;
 
 // Protected for testing
 protected:

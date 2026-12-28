@@ -1,6 +1,9 @@
 #pragma once
 
 #include "Observer.h"
+#include "Account.h"
+#include "User.h"
+
 #include <memory>
 #include <vector>
 #include <utility>
@@ -38,6 +41,8 @@ public:
     void addNewStock(const std::string& symbol, const int startingPrice);
     int getPrice(const std::string& symbol);
 
+    void registerUser(std::shared_ptr<User>, const int startingBalance = 0, const std::vector<std::pair<std::string, int>>& startingShares = {});
+
     BrokerageSystem(const BrokerageSystem&) = delete;
 
 private:
@@ -48,5 +53,6 @@ private:
 protected:
     BrokerageSystem() {}
     std::queue<QueueInformation> queueOfNotifications;
+    std::vector<std::pair<std::shared_ptr<User>, std::shared_ptr<Account>>> UserAccountList;
     int callSize = 0;
 };

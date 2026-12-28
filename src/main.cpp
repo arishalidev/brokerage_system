@@ -28,22 +28,14 @@ Observer: user, order
 Subject: BrokerageSystem
 */
 
-#include "Observer.h"
 #include "BrokerageSystem.h"
-
-class User {
-
-};
-
-class OrderManager {
-
-};
-
-
-
+#include "User.h"
 
 int main() {
     std::shared_ptr<BrokerageSystem> brokerageSystem = BrokerageSystem::getInstance();
+
+    brokerageSystem->addNewStock("AAPL", 150);
+    brokerageSystem->addNewStock("GOOG", 2800);
 
     return 0;
 }

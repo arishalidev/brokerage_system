@@ -145,3 +145,9 @@ int BrokerageSystem::getPrice(const std::string& symbol) {
 
     return this->stockMarket.at(symbol);
 }
+
+void BrokerageSystem::registerUser(std::shared_ptr<User>, const int startingBalance, const std::vector<std::pair<std::string, int>>& startingShares) {
+    for (size_t i = 0; i < UserAccountList.size(); i++) {
+        
+    } 
+}
