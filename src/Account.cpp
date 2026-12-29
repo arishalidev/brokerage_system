@@ -34,4 +34,7 @@ void Account::priceUpdate(const std::string& symbol, const int price) {
 
 }
 
+void Account::addOrder(std::unique_ptr<Order> order) {
+    
+}
 

@@ -4,14 +4,21 @@
 #include <string>
 #include <optional>
 
-Order::Order(const std::string symbol, const int shares) 
-: status_(Status::OPEN), symbol_(symbol) {
+Order::Order(const std::string symbol, int price, bool buy, int shares) 
+: status_(Status::OPEN), symbol_(symbol), buy_(buy) {
     if (shares <= 0) {
         throw std::invalid_argument("Share count cannot be <= 0");
     }
 
+    if (price <= 0) {
+        throw std::invalid_argument("Price count cannot be <= 0");
+    }
+
     id_ = totalOrders;
     totalOrders++;
+
+    price_ = price;
+    shares_ = shares;
 }
 
 size_t Order::getId() const {
@@ -21,6 +28,19 @@ size_t Order::getId() const {
 std::string Order::getSymbol() const {
     return this->symbol_;
 }
+
+bool Order::getBuy() const {
+    return buy_;
+}
+
+int Order::getPrice() const {
+    return price_;
+}
+
+int Order::getShares() const {
+    return shares_;
+}
+
 
 std::optional<int> LimitOrder::tryFill(const int currentPrice) {
 

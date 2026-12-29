@@ -48,14 +48,13 @@ public:
 
     BrokerageSystem(const BrokerageSystem&) = delete;
 
-private:
-    std::vector<std::pair<std::shared_ptr<Observer>, std::string>> observerList;
-    std::unordered_map<std::string, int> stockMarket;
-
-// Singleton protected for testing
+// protected for testing
 protected:
     BrokerageSystem() {}
     std::queue<QueueInformation> queueOfNotifications;
-    std::vector<std::pair<std::shared_ptr<User>, std::unique_ptr<Account>>> userAccountList;
+    std::vector<std::pair<std::shared_ptr<User>, std::shared_ptr<Account>>> userAccountList;
     int callSize = 0;
+    std::vector<std::pair<std::shared_ptr<Observer>, std::string>> observerList;
+    std::unordered_map<std::string, int> stockMarket;
+
 };

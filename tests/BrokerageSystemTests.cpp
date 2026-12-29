@@ -25,6 +25,10 @@ public:
     size_t getRegisterListSize() {
         return userAccountList.size();
     }
+
+    size_t getSubscribedCount() {
+        return observerList.size();
+    }
 };
 
 class ObserverStud : public Observer {
@@ -521,19 +525,32 @@ protected:
  
 TEST_F(CreateOrderBrokerageSystemTest, ThrowsOnInvalid) {
 
-    std::unique_ptr<Order> buy1 = std::make_unique<LimitOrder>("AAPL", 1);
-    std::unique_ptr<Order> buy2 = std::make_unique<LimitOrder>("AMC", 1);
-    std::unique_ptr<Order> buy3 = std::make_unique<MarketOrder>("GOOG", 1);
+    std::unique_ptr<Order> buy1 = std::make_unique<LimitOrder>("AAPL", 1, true, 1);
+    std::unique_ptr<Order> buy2 = std::make_unique<LimitOrder>("AMC", 1, true, 1);
+    std::unique_ptr<Order> buy3 = std::make_unique<MarketOrder>("GOOG", 1, true, 1);
 
     bs_->createOrder(user1, std::move(buy1));
     EXPECT_THROW(bs_->createOrder(user1, std::move(buy2)), std::logic_error);
     bs_->createOrder(user1, std::move(buy3));
 
-    buy1 = std::make_unique<LimitOrder>("AAPL", 1);
-    buy2 = std::make_unique<LimitOrder>("AMC", 1);
-    buy3 = std::make_unique<MarketOrder>("GOOG", 1);
+    buy1 = std::make_unique<LimitOrder>("AAPL", 1, true, 1);
+    buy2 = std::make_unique<LimitOrder>("AMC", 1, true, 1);
+    buy3 = std::make_unique<MarketOrder>("GOOG", 1, true, 1);
 
     EXPECT_THROW(bs_->createOrder(user2, std::move(buy1)), std::logic_error);
     EXPECT_THROW(bs_->createOrder(user2, std::move(buy2)), std::logic_error);
     EXPECT_THROW(bs_->createOrder(user2, std::move(buy3)), std::logic_error);
+
+    buy1 = std::make_unique<LimitOrder>("AAPL", 9999, true, 1);
+    std::unique_ptr<Order> sell1 = std::make_unique<LimitOrder>("AAPL", 9999, false, 1);
+
+    EXPECT_THROW(bs_->createOrder(user1, std::move(buy1)), std::logic_error);
+    bs_->createOrder(user1, std::move(sell1));
+
+
+    EXPECT_EQ(bs_->getSubscribedCount(), 3);
+}
+
+TEST_F(CreateOrderBrokerageSystemTest, ValidatesAgainstAccount) {
+
 }

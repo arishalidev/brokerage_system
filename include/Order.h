@@ -10,18 +10,23 @@ enum class Status{
 class Order {
 public:
     virtual std::optional<int> tryFill(int currentPrice) = 0;
-    Order(const std::string symbol, const int shares);
+    Order(const std::string symbol, int price, bool buy, int shares);
     size_t getId() const;
     std::string getSymbol() const;
+    bool getBuy() const;
+    int getPrice() const;
+    int getShares() const;
 
     virtual ~Order() = default;
 
-protected:
+private:
     static inline size_t totalOrders = 0;
     Status status_;
     std::string symbol_;
     int shares_;
+    int price_;
     size_t id_;
+    bool buy_;
  };
 
 class LimitOrder : public Order {

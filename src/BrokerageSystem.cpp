@@ -25,7 +25,7 @@ void BrokerageSystem::addListener(std::shared_ptr<Observer> observer, const std:
         const auto& currListener = this->observerList[i].first;
 
         if (!observer.owner_before(currListener) && !currListener.owner_before(observer) && symbol == this->observerList[i].second) {
-            throw std::logic_error("Observer is already subscribed!");
+            throw std::logic_error("Observer is already subscribed for this symbol!");
         }
     }
 
@@ -163,7 +163,7 @@ void BrokerageSystem::registerUser(std::shared_ptr<User> newUser, const int star
         }
     }
 
-    userAccountList.push_back({std::move(newUser), std::make_unique<Account>(startingBalance, startingShares)});
+    userAccountList.push_back({std::move(newUser), std::make_shared<Account>(startingBalance, startingShares)});
 }
 
 void BrokerageSystem::createOrder(std::shared_ptr<User> user, std::unique_ptr<Order> order) {
@@ -183,7 +183,14 @@ void BrokerageSystem::createOrder(std::shared_ptr<User> user, std::unique_ptr<Or
         throw std::logic_error("User does not have an account");
     }
 
-    // register user
+    if (order->getBuy()) {
+        if (stockMarket.at(order->getSymbol()) > order->)
+    }
+
+    auto& account = userAccountList[registerIndex].second;
+    this->addListener(account, order->getSymbol());
+
+
 
 
 }
