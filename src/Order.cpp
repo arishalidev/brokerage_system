@@ -18,6 +18,10 @@ size_t Order::getId() const {
     return id_;
 }
 
+std::string Order::getSymbol() const {
+    return this->symbol_;
+}
+
 std::optional<int> LimitOrder::tryFill(const int currentPrice) {
 
 }

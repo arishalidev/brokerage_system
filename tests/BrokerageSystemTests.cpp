@@ -8,6 +8,7 @@
 #include "BrokerageSystem.h"
 #include "Observer.h"
 #include "User.h"
+#include "Order.h"
 
 // Remove singleton for test
 class BrokerageSystemTest : public BrokerageSystem {
@@ -495,4 +496,44 @@ TEST(RegisterUser, ValidatesStock) {
     bs_->registerUser(user, 0, ShareAndCount{{"A", 1}});
 
     EXPECT_EQ(bs_->getRegisterListSize(), 1);
+}
+
+class CreateOrderBrokerageSystemTest : public testing::Test {
+protected:
+  void SetUp() override {
+    bs_ = std::make_shared<BrokerageSystemTest>();
+
+    bs_->addNewStock("AAPL", 150);
+    bs_->addNewStock("GOOG", 2800);
+
+    user1 = std::make_shared<User>("u1");
+    bs_->registerUser(user1, 20000);
+
+    user2 = std::make_shared<User>("u2");
+  }
+  
+  void TearDown() override {}
+  
+  std::shared_ptr<BrokerageSystemTest> bs_;
+  std::shared_ptr<User> user1;
+  std::shared_ptr<User> user2;
+};
+ 
+TEST_F(CreateOrderBrokerageSystemTest, ThrowsOnInvalid) {
+
+    std::unique_ptr<Order> buy1 = std::make_unique<LimitOrder>("AAPL", 1);
+    std::unique_ptr<Order> buy2 = std::make_unique<LimitOrder>("AMC", 1);
+    std::unique_ptr<Order> buy3 = std::make_unique<MarketOrder>("GOOG", 1);
+
+    bs_->createOrder(user1, std::move(buy1));
+    EXPECT_THROW(bs_->createOrder(user1, std::move(buy2)), std::logic_error);
+    bs_->createOrder(user1, std::move(buy3));
+
+    buy1 = std::make_unique<LimitOrder>("AAPL", 1);
+    buy2 = std::make_unique<LimitOrder>("AMC", 1);
+    buy3 = std::make_unique<MarketOrder>("GOOG", 1);
+
+    EXPECT_THROW(bs_->createOrder(user2, std::move(buy1)), std::logic_error);
+    EXPECT_THROW(bs_->createOrder(user2, std::move(buy2)), std::logic_error);
+    EXPECT_THROW(bs_->createOrder(user2, std::move(buy3)), std::logic_error);
 }

@@ -2,6 +2,7 @@
 
 #include "Observer.h"
 #include "Account.h"
+#include "Order.h"
 #include "User.h"
 
 #include <memory>
@@ -36,6 +37,8 @@ public:
     void addListener(std::shared_ptr<Observer> observer, const std::string& symbol) override;
     void removeListener(std::shared_ptr<Observer> observer, const std::string& symbol) override;
     void notifyListeners(const std::string& symbol, const int newPrice) override;
+    
+    void createOrder(std::shared_ptr<User> user, std::unique_ptr<Order> order);
 
     void movePrice(const std::string& symbol, const int newPrice);
     void addNewStock(const std::string& symbol, const int startingPrice);

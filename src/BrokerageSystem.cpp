@@ -4,6 +4,7 @@
 #include <string>
 #include <stdexcept>
 #include <iostream>
+#include <climits>
 
 #include "BrokerageSystem.h"
 #include "User.h"
@@ -163,4 +164,26 @@ void BrokerageSystem::registerUser(std::shared_ptr<User> newUser, const int star
     }
 
     userAccountList.push_back({std::move(newUser), std::make_unique<Account>(startingBalance, startingShares)});
+}
+
+void BrokerageSystem::createOrder(std::shared_ptr<User> user, std::unique_ptr<Order> order) {
+    if (!stockMarket.count(order->getSymbol())) {
+        throw std::logic_error("Symbol does not exist in stock market");
+    }
+
+    int registerIndex = INT_MIN;
+    for (size_t i = 0; i < userAccountList.size(); i++) {
+        if (!userAccountList[i].first.owner_before(user) && !user.owner_before(userAccountList[i].first)) {
+            registerIndex = i;
+            break;
+        }
+    } 
+    
+    if (registerIndex == INT_MIN) {
+        throw std::logic_error("User does not have an account");
+    }
+
+    // register user
+
+
 }

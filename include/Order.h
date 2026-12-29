@@ -1,3 +1,5 @@
+#pragma once
+
 #include <string>
 #include <optional>
 
@@ -10,6 +12,9 @@ public:
     virtual std::optional<int> tryFill(int currentPrice) = 0;
     Order(const std::string symbol, const int shares);
     size_t getId() const;
+    std::string getSymbol() const;
+
+    virtual ~Order() = default;
 
 protected:
     static inline size_t totalOrders = 0;
