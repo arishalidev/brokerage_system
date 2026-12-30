@@ -15,11 +15,20 @@ std::shared_ptr<BrokerageSystem> BrokerageSystem::getInstance() {
     return brokerageSystem;
 }
 
-void BrokerageSystem::addListener(std::shared_ptr<Observer> observer, const std::string& symbol) {
+void BrokerageSystem::addListener(std::shared_ptr<Observer> observer, std::string symbol, const int orderId) {
 
     if (!this->stockMarket.count(symbol)) {
         throw std::logic_error("Symbol does not exist in stock market");
     }
+
+    if (orderId != INT_MIN) {
+        if (orderId < 0) {
+            throw std::invalid_argument("Order id cannot be negative!");
+        } else {
+            symbol.append("|" + std::to_string(orderId));
+        }
+    }
+
 
     for (size_t i = 0; i < this->observerList.size(); i++) {
         const auto& currListener = this->observerList[i].first;
@@ -32,11 +41,20 @@ void BrokerageSystem::addListener(std::shared_ptr<Observer> observer, const std:
     observerList.push_back({std::move(observer), symbol});
 }
 
-void BrokerageSystem::removeListener(std::shared_ptr<Observer> observer, const std::string& symbol) {
+void BrokerageSystem::removeListener(std::shared_ptr<Observer> observer, std::string symbol, const int orderId) {
 
     if (!this->stockMarket.count(symbol)) {
         throw std::logic_error("Symbol does not exist in stock market");
     }
+
+    if (orderId != INT_MIN) {
+        if (orderId < 0) {
+            throw std::invalid_argument("Order id cannot be negative!");
+        } else {
+            symbol.append("|" + std::to_string(orderId));
+        }
+    }
+
 
     for (size_t i = 0; i < this->observerList.size(); ) {
         const auto& currListener = this->observerList[i].first;
@@ -60,8 +78,9 @@ void BrokerageSystem::notifyListeners(const std::string& symbol, const int newPr
     }
 
     for (size_t i = 0; i < this->observerList.size(); i++) {
-        if (this->observerList[i].second == symbol) {
-            QueueInformation newQueueInfo{ symbol, newPrice, this->observerList[i].first};
+        const std::string observerSymbol = this->observerList[i].second.substr(0, this->observerList[i].second.find("|"));
+        if (observerSymbol == symbol) {
+            QueueInformation newQueueInfo{observerSymbol, newPrice, this->observerList[i].first};
             this->queueOfNotifications.push(newQueueInfo);
         }
     }
@@ -80,8 +99,9 @@ void BrokerageSystem::notifyListeners(const std::string& symbol, const int newPr
             bool listnerSubscribed = false;
             for (size_t i = 0; i < this->observerList.size(); i++) {
                 const auto& currListener = this->observerList[i].first;
+                const std::string observerSymbol = this->observerList[i].second.substr(0, this->observerList[i].second.find("|"));
 
-                if (!queueInformation.observer.owner_before(currListener) && !currListener.owner_before(queueInformation.observer) && queueInformation.symbol == this->observerList[i].second) {
+                if (!queueInformation.observer.owner_before(currListener) && !currListener.owner_before(queueInformation.observer) && queueInformation.symbol == observerSymbol) {
                     listnerSubscribed = true;
                     break;
                 }
@@ -136,6 +156,10 @@ void BrokerageSystem::addNewStock(const std::string& symbol, const int startingP
     if (startingPrice <= 0) {
         throw std::invalid_argument("Stock price cannot be <= 0");
     }
+ 
+    if (symbol.find("|") != std::string::npos) {
+        throw std::invalid_argument("Stock symbol cannot contain  char '|'");
+    }
 
     this->stockMarket[symbol] = startingPrice;
 
@@ -183,9 +207,10 @@ void BrokerageSystem::createOrder(std::shared_ptr<User> user, std::unique_ptr<Or
         throw std::logic_error("User does not have an account");
     }
 
+    /*
     if (order->getBuy()) {
         if (stockMarket.at(order->getSymbol()) > order->)
-    }
+    }*/
 
     auto& account = userAccountList[registerIndex].second;
     this->addListener(account, order->getSymbol());

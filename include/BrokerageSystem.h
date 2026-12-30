@@ -12,6 +12,7 @@
 #include <unordered_map>
 #include <functional>
 #include <queue>
+#include <climits>
 
 #define MAX_RECURSION 20
 
@@ -23,8 +24,8 @@ struct QueueInformation {
 
 class Subject {
 public:
-    virtual void addListener(std::shared_ptr<Observer> observer, const std::string& symbol) = 0;
-    virtual void removeListener(std::shared_ptr<Observer> observer, const std::string& symbol) = 0;
+    virtual void addListener(std::shared_ptr<Observer> observer, std::string symbol, const int orderId = INT_MIN) = 0;
+    virtual void removeListener(std::shared_ptr<Observer> observer, std::string symbol, const int orderId = INT_MIN) = 0;
     virtual void notifyListeners(const std::string& symbol, const int newPrice) = 0;
     virtual ~Subject() = default;
 };
@@ -34,8 +35,8 @@ class BrokerageSystem : Subject {
 public:
     static std::shared_ptr<BrokerageSystem> getInstance();
 
-    void addListener(std::shared_ptr<Observer> observer, const std::string& symbol) override;
-    void removeListener(std::shared_ptr<Observer> observer, const std::string& symbol) override;
+    void addListener(std::shared_ptr<Observer> observer, std::string symbol, const int orderId = INT_MIN) override;
+    void removeListener(std::shared_ptr<Observer> observer, std::string symbol, const int orderId = INT_MIN) override;
     void notifyListeners(const std::string& symbol, const int newPrice) override;
     
     void createOrder(std::shared_ptr<User> user, std::unique_ptr<Order> order);

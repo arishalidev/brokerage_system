@@ -71,10 +71,54 @@ TEST_F(ObserverTest, AddRejectsInvalid) {
     EXPECT_THROW(bs_->addListener(o1_, "A"), std::logic_error);
 
     bs_->addNewStock("A", 12);
+    EXPECT_THROW(bs_->addListener(o1_, "A", -4), std::invalid_argument);
     bs_->addListener(o1_, "A");
 
     EXPECT_THROW(bs_->addListener(o1_, "A"), std::logic_error);
     EXPECT_THROW(bs_->addListener(o2_, "B"), std::logic_error);
+}
+
+TEST_F(ObserverTest, AddOrderListener) {
+    bs_->addNewStock("A", 12);
+    bs_->addListener(o1_, "A", 1);
+    bs_->addListener(o1_, "A", 2);
+    bs_->addListener(o1_, "A");
+
+    EXPECT_THROW(bs_->addListener(o1_, "A", 1), std::logic_error);
+    EXPECT_THROW(bs_->addListener(o1_, "A", 2), std::logic_error);
+    EXPECT_THROW(bs_->addListener(o1_, "A"), std::logic_error);
+
+    bs_->addNewStock("B", 12);
+    bs_->addListener(o1_, "B");
+    bs_->addListener(o1_, "B", 1);
+
+    bs_->movePrice("B", 13);
+    EXPECT_EQ(o1_->updates.size(), 2);
+
+    bs_->movePrice("A", 13);
+    bs_->movePrice("A", 14);
+    EXPECT_EQ(o1_->updates.size(), 8);
+}
+
+TEST_F(ObserverTest, RemoveOrderListener) {
+    bs_->addNewStock("A", 12);
+    bs_->addListener(o1_, "A", 1);
+
+    bs_->addNewStock("B", 12);
+    bs_->addListener(o1_, "B", 1);
+
+    bs_->movePrice("B", 13);
+    bs_->movePrice("A", 14);
+
+    EXPECT_EQ(o1_->updates.size(), 2);
+
+    bs_->removeListener(o1_, "A", 1);
+    bs_->movePrice("A", 14);
+    
+    EXPECT_EQ(o1_->updates.size(), 2);
+     
+    bs_->movePrice("B", 13);
+    EXPECT_EQ(o1_->updates.size(), 3);
 }
 
 TEST_F(ObserverTest, AddAndNotifyMultipleObservers) {
@@ -110,13 +154,15 @@ TEST_F(ObserverTest, RemoveObservers) {
 }
 
 
-TEST_F(ObserverTest, RemoveThrowsOnNoSymbol) {
+TEST_F(ObserverTest, RemoveThrowsOnInvalid) {
     bs_->addNewStock("A", 12);
 
     bs_->addListener(o1_, "A");
     bs_->movePrice("A", 13);
 
     EXPECT_THROW(bs_->removeListener(o1_, "B"), std::logic_error);
+    EXPECT_THROW(bs_->removeListener(o1_, "A", 5), std::logic_error);
+    EXPECT_THROW(bs_->removeListener(o1_, "A", -5), std::invalid_argument);
     bs_->movePrice("A", 14);
 
     EXPECT_EQ(o1_->updates.size(), 2);
@@ -388,6 +434,10 @@ TEST_F(StockMarketSystemTest, ThrowsOnAddInvalidPrice) {
     EXPECT_THROW(bs_->addNewStock("A", -1), std::invalid_argument);
 }
 
+TEST_F(StockMarketSystemTest, ThrowsOnAddWithSeperator) {
+    EXPECT_THROW(bs_->addNewStock("A|", 1), std::invalid_argument);
+}
+
 TEST_F(StockMarketSystemTest, ThrowsOnDuplicateAddition) {
     bs_->addNewStock("A", 1);
     EXPECT_THROW(bs_->addNewStock("A", 2), std::logic_error);
@@ -546,7 +596,6 @@ TEST_F(CreateOrderBrokerageSystemTest, ThrowsOnInvalid) {
 
     EXPECT_THROW(bs_->createOrder(user1, std::move(buy1)), std::logic_error);
     bs_->createOrder(user1, std::move(sell1));
-
 
     EXPECT_EQ(bs_->getSubscribedCount(), 3);
 }
