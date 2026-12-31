@@ -10,6 +10,8 @@ public:
     Order(const std::string symbol, int price, bool buy, int shares);
     size_t getId() const;
     std::string getSymbol() const;
+    Status getOrderStatus() const;
+    void setOrderStatus(const Status newStatus);
     bool getBuy() const;
     int getPrice() const;
     int getShares() const;

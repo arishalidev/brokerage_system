@@ -221,3 +221,11 @@ void BrokerageSystem::createOrder(std::shared_ptr<User> user, std::unique_ptr<Or
     auto& account = userAccountList[registerIndex].second;
     this->addListener(account, order->getSymbol(), order->getId());
 }
+
+void BrokerageSystem::orderUpdate(std::shared_ptr<Account> order, const Status newStatus, const std::string& symbol, const int orderId) {
+    if (newStatus == Status::OPEN) {
+        return;
+    }
+
+    removeListener(order, symbol, orderId);
+}

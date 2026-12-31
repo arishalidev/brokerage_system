@@ -41,6 +41,14 @@ int Order::getShares() const {
     return shares_;
 }
 
+Status Order::getOrderStatus() const {
+    return status_;
+}
+
+void Order::setOrderStatus(const Status newStatus) {
+    this->status_ = newStatus;
+}
+
 
 std::optional<int> LimitOrder::tryFill(const int currentPrice) {
 

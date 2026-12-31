@@ -4,6 +4,7 @@
 #include "Account.h"
 #include "Order.h"
 #include "User.h"
+#include "OrderUpdate.h"
 
 #include <memory>
 #include <vector>
@@ -31,7 +32,7 @@ public:
 };
 
 
-class BrokerageSystem : Subject {
+class BrokerageSystem : Subject, OrderUpdate {
 public:
     static std::shared_ptr<BrokerageSystem> getInstance();
 
@@ -44,6 +45,8 @@ public:
     void movePrice(const std::string& symbol, const int newPrice);
     void addNewStock(const std::string& symbol, const int startingPrice);
     int getPrice(const std::string& symbol);
+
+    void orderUpdate(std::shared_ptr<Account> observer, const Status newStatus, const std::string& symbol, const int orderId) override;
 
     void registerUser(std::shared_ptr<User>, const int startingBalance = 0, const std::vector<std::pair<std::string, int>>& startingShares = {});
     BrokerageSystem(const BrokerageSystem&) = delete;

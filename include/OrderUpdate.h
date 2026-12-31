@@ -1,7 +1,9 @@
 #pragma once
 #include "OrderStatus.h"
+#include "Order.h"
 
-class OrderUpdate() {
+class OrderUpdate {
+public:
     virtual ~OrderUpdate() = default;
-    virtual void orderUpdate(const int orderId, const OrderStatus orderStatus) = 0;
-}
+    virtual void orderUpdate(std::shared_ptr<Account> order, const Status newStatus, const std::string& symbol, const int orderId) = 0;
+};

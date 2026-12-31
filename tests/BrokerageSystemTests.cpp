@@ -29,6 +29,16 @@ public:
     size_t getSubscribedCount() {
         return observerList.size();
     }
+
+    std::shared_ptr<Account> getAccountFromUser(const std::shared_ptr<User> user) {
+        for (size_t i = 0; i < userAccountList.size(); i++) {
+            if (!userAccountList[i].first.owner_before(user) && !user.owner_before(userAccountList[i].first)) {
+                return userAccountList[i].second;
+            }
+        } 
+
+        return nullptr;
+    }
 };
 
 class ObserverStud : public Observer {
@@ -552,7 +562,7 @@ TEST(RegisterUser, ValidatesStock) {
     EXPECT_EQ(bs_->getRegisterListSize(), 1);
 }
 
-class CreateOrderBrokerageSystemTest : public testing::Test {
+class BrokerageSystemOrderTest : public testing::Test {
 protected:
   void SetUp() override {
     bs_ = std::make_shared<BrokerageSystemTest>();
@@ -573,7 +583,7 @@ protected:
   std::shared_ptr<User> user2;
 };
  
-TEST_F(CreateOrderBrokerageSystemTest, ThrowsOnInvalid) {
+TEST_F(BrokerageSystemOrderTest, ThrowsOnInvalid) {
 
     std::unique_ptr<Order> buy1 = std::make_unique<LimitOrder>("AAPL", 1, true, 1);
     std::unique_ptr<Order> buy2 = std::make_unique<LimitOrder>("AMC", 1, true, 1);
@@ -602,6 +612,25 @@ TEST_F(CreateOrderBrokerageSystemTest, ThrowsOnInvalid) {
     EXPECT_EQ(bs_->getSubscribedCount(), 3);
 }
 
-TEST_F(CreateOrderBrokerageSystemTest, ValidatesAgainstAccount) {
+TEST_F(BrokerageSystemOrderTest, OrderUpdate) {
+    std::unique_ptr<Order> buy1 = std::make_unique<LimitOrder>("AAPL", 1, true, 1);
+    std::unique_ptr<Order> buy2 = std::make_unique<LimitOrder>("AAPL", 1, true, 1);
 
+    buy2->setOrderStatus(Status::FILLED);
+    int orderId = buy2->getId();
+
+    bs_->createOrder(user1, std::move(buy1));
+    bs_->createOrder(user1, std::move(buy2));
+
+    EXPECT_EQ(bs_->getSubscribedCount(), 2);
+
+
+    bs_->orderUpdate(bs_->getAccountFromUser(user1), Status::FILLED, "AAPL", orderId);
+    EXPECT_EQ(bs_->getSubscribedCount(), 1);
 }
+/*
+Call updateOrder
+
+check if filled or cancled
+    remove observer 
+*/
