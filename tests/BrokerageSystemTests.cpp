@@ -117,7 +117,7 @@ TEST_F(ObserverTest, RemoveOrderListener) {
     
     EXPECT_EQ(o1_->updates.size(), 2);
      
-    bs_->movePrice("B", 13);
+    bs_->movePrice("B", 14);
     EXPECT_EQ(o1_->updates.size(), 3);
 }
 
@@ -592,10 +592,12 @@ TEST_F(CreateOrderBrokerageSystemTest, ThrowsOnInvalid) {
     EXPECT_THROW(bs_->createOrder(user2, std::move(buy3)), std::logic_error);
 
     buy1 = std::make_unique<LimitOrder>("AAPL", 9999, true, 1);
-    std::unique_ptr<Order> sell1 = std::make_unique<LimitOrder>("AAPL", 9999, false, 1);
+    std::unique_ptr<Order> sell1 = std::make_unique<LimitOrder>("AAPL", 150, false, 1);
+    std::unique_ptr<Order> sell2 = std::make_unique<LimitOrder>("AAPL", 149, false, 1);
 
     EXPECT_THROW(bs_->createOrder(user1, std::move(buy1)), std::logic_error);
     bs_->createOrder(user1, std::move(sell1));
+    EXPECT_THROW(bs_->createOrder(user1, std::move(sell2)), std::logic_error);
 
     EXPECT_EQ(bs_->getSubscribedCount(), 3);
 }

@@ -207,13 +207,19 @@ void BrokerageSystem::createOrder(std::shared_ptr<User> user, std::unique_ptr<Or
         throw std::logic_error("User does not have an account");
     }
 
-    /*
+
     if (order->getBuy()) {
-        if (stockMarket.at(order->getSymbol()) > order->)
-    }*/
+        if (stockMarket.at(order->getSymbol()) < order->getPrice()) {
+            throw std::logic_error("Cannot set buy lower than current price");
+        }
+    } else {
+        if (stockMarket.at(order->getSymbol()) > order->getPrice()) {
+            throw std::logic_error("Cannot set sell higher than current price");
+        }
+    }
 
     auto& account = userAccountList[registerIndex].second;
-    this->addListener(account, order->getSymbol());
+    this->addListener(account, order->getSymbol(), order->getId());
 
 
 
