@@ -55,3 +55,21 @@ TEST(Account, AccountContainsCorrectInfo) {
     EXPECT_EQ(account4.getBalance(), 0);
     EXPECT_EQ(account4.getShares(), Shares{});
 }
+
+/*
+Test for create account order
+- check balance / shares of account
+    -> rejects if invalid
+    -> Set order to Rejected
+    -> Notify User, BrokerageSystem
+
+
+If valid:
+    add to map of vector of orders
+
+    A -> 50
+
+
+
+
+*/

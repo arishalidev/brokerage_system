@@ -220,8 +220,4 @@ void BrokerageSystem::createOrder(std::shared_ptr<User> user, std::unique_ptr<Or
 
     auto& account = userAccountList[registerIndex].second;
     this->addListener(account, order->getSymbol(), order->getId());
-
-
-
-
 }

@@ -2,10 +2,7 @@
 
 #include <string>
 #include <optional>
-
-enum class Status{
-    OPEN, FILLED, CANCELLED, REJECTED
-};
+#include "OrderStatus.h"
 
 class Order {
 public:

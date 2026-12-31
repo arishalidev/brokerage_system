@@ -17,5 +17,6 @@ public:
 // Protected for testing
 protected:
     std::unordered_map<std::string, int> shares;
+    std::unordered_map<std::string, std::shared_ptr<Order>> orderMap;
     int balance;
 };

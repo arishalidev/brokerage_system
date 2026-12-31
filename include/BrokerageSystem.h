@@ -46,7 +46,6 @@ public:
     int getPrice(const std::string& symbol);
 
     void registerUser(std::shared_ptr<User>, const int startingBalance = 0, const std::vector<std::pair<std::string, int>>& startingShares = {});
-
     BrokerageSystem(const BrokerageSystem&) = delete;
 
 // protected for testing
